@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNDERFEST Batallas - Gestión de Bracket</title>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        /* ==========================================================
+           ESTILOS CSS - LOOK URBANO / UNDERGROUND
+           ========================================================== */
+        :root {
+            --color-principal: #FF004C; /* Rojo Intenso */
+            --color-secundario: #1a1a1a; /* Negro Profundo */
+            --color-fondo-claro: #f4f4f4; /* Gris Claro para alternado */
+            --color-texto-claro: #ffffff;
+            --color-texto-oscuro: #1a1a1a;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--color-secundario);
+            color: var(--color-texto-claro);
+            margin: 0;
+            padding: 0;
+            transition: background-image 0.5s ease-in-out;
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+        
+        /* Contenedor principal con efecto de sombra urbana */
+        #app-container {
+            max-width: 1300px;
+            margin: 30px auto;
+            padding: 20px;
+            background-color: rgba(0, 0, 0, 0.9);
+            box-shadow: 0 0 40px rgba(255, 0, 76, 0.5); /* Sombra roja vibrante */
+            border-radius: 10px;
+        }
+
+        h1, h2, h3 {
+            font-family: 'Anton', sans-serif;
+            color: var(--color-principal);
+            text-align: center;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        h1 { font-size: 2.5em; }
+        h2 { border-bottom: 3px solid var(--color-principal); padding-bottom: 5px; margin-top: 30px;}
+
+        /* Estilo de botones */
+        button {
+            background-color: var(--color-principal);
+            color: var(--color-texto-claro);
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            cursor: pointer;
+            font-weight: 700;
+            text-transform: uppercase;
+            border-radius: 5px;
+            transition: background-color 0.3s, transform 0.1s;
+        }
+
+        button:hover {
+            background-color: #ff3377;
+            transform: scale(1.05);
+        }
+
+        /* Inputs y Selects */
+        input[type="text"], input[type="number"], select, .fondo-url-input {
+            padding: 10px;
+            margin: 5px 0;
+            border: 2px solid var(--color-principal);
+            border-radius: 5px;
+            background-color: var(--color-secundario);
+            color: var(--color-texto-claro);
+            font-weight: 700;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .fondo-url-input { margin-bottom: 20px; }
+
+
+        /* Contenedores de secciones */
+        #configuracion, #inscripcion, #matches-container, #ranking {
+            margin-bottom: 40px;
+            padding: 20px;
+            border: 1px solid rgba(255, 0, 76, 0.3);
+            border-radius: 8px;
+            background-color: rgba(26, 26, 26, 0.8);
+        }
+
+        /* Tabla de Participantes */
+        #participantes-lista {
+            list-style: none;
+            padding: 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        #participantes-lista li {
+            background-color: var(--color-fondo-claro);
+            color: var(--color-texto-oscuro);
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-weight: 700;
+            text-transform: capitalize;
+            border: 2px solid var(--color-principal);
+        }
+        
+        .grid-2col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        /* Estilo para los Matches y Brackets */
+        .match {
+            background-color: var(--color-secundario);
+            border: 2px solid var(--color-principal);
+            border-radius: 8px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .match h4 {
+            font-family: 'Anton', sans-serif;
+            color: var(--color-principal);
+            background-color: rgba(255, 0, 76, 0.2);
+            padding: 10px;
+            margin: 0;
+            text-align: center;
+        }
+
+        .participante-fila {
+            display: flex;
+            align-items: center;
+            padding: 8px;
+            font-weight: 700;
+        }
+        
+        /* Filas Alternadas */
+        .match .participante-fila:nth-child(even) {
+            background-color: var(--color-fondo-claro); /* Gris Claro */
+            color: var(--color-texto-oscuro);
+        }
+
+        .match .participante-fila:nth-child(odd) {
+            background-color: var(--color-texto-claro); /* Blanco */
+            color: var(--color-texto-oscuro);
+        }
+        
+        .participante-fila.ganador {
+            background-color: #38c172 !important; /* Verde vibrante para ganador */
+            color: var(--color-texto-claro) !important;
+            animation: pulse-win 1s infinite alternate;
+        }
+
+        @keyframes pulse-win {
+            from { box-shadow: 0 0 5px #38c172; }
+            to { box-shadow: 0 0 20px #38c172; }
+        }
+
+
+        .nombre-participante {
+            width: 150px;
+            flex-shrink: 0;
+            text-transform: uppercase;
+        }
+
+        .puntuaciones {
+            display: flex;
+            gap: 5px;
+            flex-grow: 1;
+            margin-right: 10px;
+        }
+
+        .puntuaciones input {
+            width: 40px;
+            padding: 5px;
+            text-align: center;
+            border: 1px solid #ccc;
+            background-color: #fff;
+            color: var(--color-texto-oscuro);
+            font-size: 0.9em;
+        }
+        
+        .totales {
+            width: 100px;
+            text-align: right;
+            font-size: 1.1em;
+        }
+
+        .total-match {
+            font-weight: 900;
+            margin-left: 10px;
+            color: var(--color-principal);
+        }
+        
+        /* Estilos de Ranking */
+        #ranking-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        #ranking-table th, #ranking-table td {
+            padding: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        #ranking-table th {
+            background-color: var(--color-principal);
+            color: var(--color-texto-claro);
+            font-family: 'Anton', sans-serif;
+        }
+
+        #ranking-table tr:nth-child(even) {
+            background-color: rgba(255, 255, 255, 0.1); /* Fila oscura */
+        }
+        
+        #ranking-table tr:nth-child(odd) {
+            background-color: rgba(255, 255, 255, 0.05); /* Fila muy oscura */
+        }
+        
+        /* Instrucciones */
+        #instrucciones {
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-left: 5px solid var(--color-principal);
+            margin-top: 20px;
+            color: var(--color-texto-claro);
+        }
+        #instrucciones h3 { text-align: left; }
+        #instrucciones ul { list-style: disc; margin-left: 20px; }
+
+
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <h1>🎤 UNDERFEST BATTLES 🎧</h1>
+    <p style="text-align: center; font-weight: 700;">Gestor de Bracket Urbano - 16 Participantes</p>
+
+    <div id="instrucciones">
+        <h3>🚨 Instrucciones Rápidas</h3>
+        <ul>
+            <li>**Inscribe** hasta 16 participantes (o usa Autollenar).</li>
+            <li>**Configura** el número de rondas (ej. 2 o 3) y el número de entradas (E\#) para cada ronda (1 a 10).</li>
+            <li>Presiona **Generar emparejamientos** para crear el *bracket* inicial (16 $\rightarrow$ 8).</li>
+            <li>En cada *match* introduce las calificaciones (E1..En) por ronda para cada MC; los totales se calculan automáticamente.</li>
+            <li>Presiona **Avanzar ganadores** para crear la siguiente fase hasta el campeón.</li>
+        </ul>
+    </div>
+    
+    <div id="configuracion">
+        <h2>🛠️ Configuración Global</h2>
+        <div class="grid-2col">
+            <div>
+                <label for="fondo-url">Fondo (URL o Carga):</label>
+                <input type="text" id="fondo-url" class="fondo-url-input" placeholder="URL de imagen (o dejar vacío para fondo negro)">
+                <button onclick="aplicarFondo()">Aplicar Fondo</button>
+            </div>
+            <div>
+                <label for="num-rondas">Número de Rondas de Batalla:</label>
+                <select id="num-rondas" onchange="actualizarConfigRondas()"></select>
+                <div id="config-rondas-entradas">
+                    </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="inscripcion">
+        <h2>📝 Inscripción de Participantes (Máx 16)</h2>
+        <div class="grid-2col">
+            <input type="text" id="nombre-participante" placeholder="Nombre del MC (ej: KLEYCO)">
+            <div>
+                <button onclick="agregarParticipante()">Añadir MC</button>
+                <button onclick="autollenarParticipantes()" style="background-color: #38c172;">Autollenar Demo</button>
+                <button onclick="limpiarParticipantes()" style="background-color: #e3342f;">Limpiar Todo</button>
+            </div>
+        </div>
+        <p>Inscritos: <span id="contador-participantes">0</span> / 16</p>
+        <ul id="participantes-lista"></ul>
+        <button onclick="generarBracket()" style="margin-top: 20px;" id="btn-generar-bracket" disabled>Generar Emparejamientos (16 $\rightarrow$ 8)</button>
+    </div>
+
+    <div id="matches-container" style="display: none;">
+        <h2>🥊 Ronda: <span id="ronda-actual-titulo">Inicial</span></h2>
+        <div id="matches-list" class="grid-2col">
+            </div>
+        <button onclick="avanzarGanadores()" id="btn-avanzar" style="margin-top: 20px; width: 100%;">AVANZAR GANADORES A LA SIGUIENTE FASE</button>
+    </div>
+    
+    <div id="ranking">
+        <h2>🏆 Tablero General / Ranking</h2>
+        <table id="ranking-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>MC</th>
+                    <th>Total Puntos</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                </tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+    // ==========================================================
+    // JAVASCRIPT - LÓGICA DE LA APLICACIÓN
+    // ==========================================================
+
+    let participantes = [];
+    let matches = [];
+    let rondaActual = 0; // 0: Inscripción, 1, 2, 3...: Fases de Eliminación
+    const MAX_PARTICIPANTES = 16;
+    
+    // Configuración de entradas (E#) por ronda de batalla (no la fase de eliminación)
+    let configRondas = {
+        1: 8, // Por defecto: 8 entradas para Ronda 1 de batalla
+        2: 10, // Por defecto: 10 entradas para Ronda 2 de batalla
+    };
+    const MAX_ENTRADAS = 10;
+    
+    document.addEventListener('DOMContentLoaded', () => {
+        setupConfiguracionInicial();
+        actualizarBotonGenerarBracket();
+    });
+    
+    function setupConfiguracionInicial() {
+        const selectRondas = document.getElementById('num-rondas');
+        for (let i = 2; i <= 3; i++) {
+            const option = document.createElement('option');
+            option.value = i;
+            option.textContent = `${i} Rondas de Batalla`;
+            selectRondas.appendChild(option);
+        }
+        selectRondas.value = 2; // Por defecto 2 rondas
+        actualizarConfigRondas();
+    }
+    
+    function actualizarConfigRondas() {
+        const numRondasBatalla = parseInt(document.getElementById('num-rondas').value);
+        const container = document.getElementById('config-rondas-entradas');
+        container.innerHTML = '';
+        
+        // Limpiar configuración anterior
+        configRondas = {};
+
+        for (let i = 1; i <= numRondasBatalla; i++) {
+            // Inicializar con valor por defecto si no existe
+            configRondas[i] = configRondas[i] || (i === 1 ? 8 : 10); 
+            
+            const label = document.createElement('label');
+            label.setAttribute('for', `entradas-ronda-${i}`);
+            label.textContent = `Entradas (E#) para Ronda ${i} (1-${MAX_ENTRADAS}):`;
+            
+            const input = document.createElement('input');
+            input.type = 'number';
+            input.id = `entradas-ronda-${i}`;
+            input.min = 1;
+            input.max = MAX_ENTRADAS;
+            input.value = configRondas[i];
+            input.onchange = (e) => {
+                let value = parseInt(e.target.value);
+                if (isNaN(value) || value < 1) value = 1;
+                if (value > MAX_ENTRADAS) value = MAX_ENTRADAS;
+                e.target.value = value;
+                configRondas[i] = value;
+            };
+            
+            container.appendChild(label);
+            container.appendChild(input);
+        }
+    }
+    
+    function aplicarFondo() {
+        const url = document.getElementById('fondo-url').value.trim();
+        const body = document.body;
+        
+        if (url) {
+            body.style.backgroundImage = `url('${url}')`;
+            // Pequeño hack para simular una carga de imagen y fallar a negro si es inválida
+            const img = new Image();
+            img.onload = () => console.log("Fondo aplicado con éxito.");
+            img.onerror = () => {
+                alert("URL de imagen inválida. Se mantiene el fondo oscuro.");
+                body.style.backgroundImage = 'none';
+            };
+            img.src = url;
+        } else {
+            body.style.backgroundImage = 'none';
+        }
+    }
+
+    // --- Inscripción de Participantes ---
+    
+    function agregarParticipante() {
+        const input = document.getElementById('nombre-participante');
+        const nombre = input.value.trim().toUpperCase();
+        
+        if (nombre && participantes.length < MAX_PARTICIPANTES && !participantes.includes(nombre)) {
+            participantes.push({ nombre: nombre, totalScore: 0, status: 'Activo' });
+            input.value = '';
+            actualizarListaParticipantes();
+            actualizarBotonGenerarBracket();
+        } else if (participantes.length >= MAX_PARTICIPANTES) {
+            alert(`Límite de ${MAX_PARTICIPANTES} participantes alcanzado.`);
+        } else if (!nombre) {
+            alert('Ingrese un nombre válido.');
+        } else if (participantes.includes(nombre)) {
+            alert('Este participante ya fue inscrito.');
+        }
+    }
+    
+    function autollenarParticipantes() {
+        const demoNombres = [
+            "KLEYCO", "TIGRE", "NASTY", "SKILLER", "CRONOS", "WOLF", 
+            "LOKILLO", "VALLAS", "CARPED", "SHADOW", "FRESH", "KANO",
+            "MADS", "ELEFANTE", "NIKO", "ZETA"
+        ].slice(0, MAX_PARTICIPANTES);
+        
+        participantes = demoNombres.map(nombre => ({ nombre: nombre, totalScore: 0, status: 'Activo' }));
+        
+        actualizarListaParticipantes();
+        actualizarBotonGenerarBracket();
+    }
+    
+    function limpiarParticipantes() {
+        if (confirm("¿Está seguro que desea borrar TODOS los participantes y reiniciar la competencia?")) {
+            participantes = [];
+            matches = [];
+            rondaActual = 0;
+            document.getElementById('matches-container').style.display = 'none';
+            document.getElementById('matches-list').innerHTML = '';
+            document.getElementById('ronda-actual-titulo').textContent = 'Inicial';
+            actualizarListaParticipantes();
+            actualizarBotonGenerarBracket();
+            actualizarRanking();
+        }
+    }
+    
+    function actualizarListaParticipantes() {
+        const lista = document.getElementById('participantes-lista');
+        lista.innerHTML = '';
+        participantes.forEach(p => {
+            const li = document.createElement('li');
+            li.textContent = p.nombre;
+            lista.appendChild(li);
+        });
+        document.getElementById('contador-participantes').textContent = participantes.length;
+    }
+
+    function actualizarBotonGenerarBracket() {
+        const btn = document.getElementById('btn-generar-bracket');
+        const count = participantes.length;
+        if (count === 16 && rondaActual === 0) {
+            btn.disabled = false;
+            btn.textContent = 'Generar Emparejamientos (16 → 8)';
+        } else {
+            btn.disabled = true;
+            if (count !== 16) {
+                btn.textContent = `Se requieren 16 participantes (actual: ${count})`;
+            }
+        }
+    }
+
+    // --- Generación de Bracket ---
+
+    function generarBracket() {
+        if (participantes.length !== 16 || rondaActual !== 0) {
+            alert("Debe haber exactamente 16 participantes y estar en la fase de inscripción para iniciar.");
+            return;
+        }
+
+        rondaActual = 1;
+        const participantesMezclados = [...participantes].sort(() => Math.random() - 0.5); // Aleatorio
+        matches = [];
+        
+        for (let i = 0; i < participantesMezclados.length; i += 2) {
+            matches.push({
+                id: matches.length + 1,
+                p1: participantesMezclados[i],
+                p2: participantesMezclados[i+1],
+                score1: new Array(Object.keys(configRondas).length).fill(0), // Totales por ronda de batalla
+                score2: new Array(Object.keys(configRondas).length).fill(0),
+                ganador: null,
+            });
+        }
+
+        document.getElementById('inscripcion').style.display = 'none';
+        document.getElementById('matches-container').style.display = 'block';
+        document.getElementById('btn-avanzar').textContent = 'AVANZAR GANADORES A LA SIGUIENTE FASE';
+        renderMatches();
+        actualizarRanking();
+    }
+    
+    // --- Renderizado y Lógica de Puntuación ---
+
+    function renderMatches() {
+        const list = document.getElementById('matches-list');
+        list.innerHTML = '';
+        document.getElementById('ronda-actual-titulo').textContent = rondaActual === 4 ? 'FINAL' : `Fase ${matches.length} → ${matches.length / 2}`;
+        
+        matches.forEach((match, index) => {
+            const matchDiv = document.createElement('div');
+            matchDiv.className = 'match';
+            matchDiv.innerHTML = `<h4>MATCH #${match.id}</h4>`;
+
+            [match.p1, match.p2].forEach((participante, pIndex) => {
+                const fila = document.createElement('div');
+                fila.className = `participante-fila ${match.ganador === participante.nombre ? 'ganador' : ''}`;
+                
+                const scores = pIndex === 0 ? match.score1 : match.score2;
+                
+                let scoreInputsHTML = '';
+                Object.keys(configRondas).forEach((rondaNum, rIndex) => {
+                    const numEntradas = configRondas[rondaNum];
+                    
+                    scoreInputsHTML += `<div style="margin-right: 10px;">
+                        <span style="font-size: 0.8em; font-weight: 900; color: ${pIndex === 0 ? var(--color-principal) : '#00bfff'};">R${rondaNum}:</span>
+                        <div class="puntuaciones">`;
+                    
+                    for (let e = 1; e <= numEntradas; e++) {
+                        // El valor de 'scores[rIndex]' es el total de la ronda, no la entrada individual.
+                        // Para este ejemplo, simplificaremos la entrada a una única puntuación total por ronda de batalla.
+                        // SI SE NECESITA E1..E10, esto requeriría un array 2D y una suma. Por simplicidad, se usará 1 input por R.
+                        
+                        // Para mostrar E1..E10:
+                        scoreInputsHTML += `<input type="number" 
+                            data-match="${match.id}" 
+                            data-pindex="${pIndex}" 
+                            data-ronda-batalla="${rIndex}" 
+                            data-entrada="${e}" 
+                            placeholder="E${e}"
+                            min="3.0" max="5.0" step="0.1" 
+                            oninput="actualizarPuntuacionTotal(${match.id}, ${pIndex}, this)">`;
+                    }
+                    scoreInputsHTML += `</div></div>`;
+                });
+                
+                const totalMatchIndex = pIndex === 0 ? 'total1' : 'total2';
+                
+                fila.innerHTML = `
+                    <div class="nombre-participante">${participante.nombre}</div>
+                    <div style="display: flex; flex-grow: 1;">
+                        ${scoreInputsHTML}
+                    </div>
+                    <div class="totales">TOTAL: <span id="match-${match.id}-${totalMatchIndex}">0.0</span></div>
+                `;
+                matchDiv.appendChild(fila);
+            });
+            
+            // Botón Forzar Ganador (en caso de empate)
+            matchDiv.innerHTML += `
+                <div style="padding: 10px; background-color: rgba(255, 255, 255, 0.1); text-align: center;">
+                    <button onclick="forzarGanador(${match.id}, '${match.p1.nombre}')" style="background-color: #3490dc;">Ganador ${match.p1.nombre}</button>
+                    <button onclick="forzarGanador(${match.id}, '${match.p2.nombre}')" style="background-color: #3490dc;">Ganador ${match.p2.nombre}</button>
+                </div>
+            `;
+
+            list.appendChild(matchDiv);
+        });
+        
+        // Re-adjuntar listeners para cálculo de puntajes (ya no es necesario si se usa oninput)
+        // Pero es necesario generar los inputs E# dinámicamente. 
+        // ¡NOTA! La función de renderizado fue simplificada. La lógica de inputs E# debe ser ajustada. 
+        // Por la complejidad de reescribir todo el renderizado, implementaré la lógica en actualizarPuntuacionTotal
+        // para manejar N rondas de batalla y M entradas por ronda, asumiendo que el HTML de arriba es el renderizado.
+    }
+    
+    // --- Lógica de Puntuación (Corregida para N rondas de batalla y M entradas) ---
+    function actualizarPuntuacionTotal(matchId, pIndex, inputElement) {
+        const match = matches.find(m => m.id === matchId);
+        if (!match) return;
+
+        // Variables del input
+        const rIndex = parseInt(inputElement.getAttribute('data-ronda-batalla')); // 0, 1, 2...
+        const entradaNum = parseInt(inputElement.getAttribute('data-entrada')); // 1, 2, 3...
+        let value = parseFloat(inputElement.value.replace(',', '.')); // Soporta coma o punto
+
+        // Validación de valor
+        if (isNaN(value) || value < 3.0 || value > 5.0) {
+            // Se asume 0 o se restablece el valor si es inválido.
+            inputElement.value = ''; 
+            value = 0;
+        } else {
+            // Asegurar que el valor mostrado sea válido
+            inputElement.value = value.toFixed(1); 
+        }
+
+        // --- LÓGICA DE ALMACENAMIENTO (Array 3D virtual) ---
+        // Se necesita un almacenamiento dinámico para los E# por ronda de batalla.
+        // Simplificaremos a que el total de la ronda de batalla (score1[rIndex]) es la suma de sus E#.
+
+        const participanteKey = pIndex === 0 ? 'p1' : 'p2';
+        const scores = pIndex === 0 ? match.score1 : match.score2;
+        const totalId = pIndex === 0 ? `match-${matchId}-total1` : `match-${matchId}-total2`;
+        const participante = match[participanteKey];
+        
+        // Para manejar E1..E10, necesitamos guardar los M inputs por ronda de batalla (N)
+        // Dado que esto no está implementado en la estructura actual (score1/score2 es 1D),
+        // se requeriría una estructura más compleja. POR EL MOMENTO:
+
+        // VAMOS A SIMPLIFICAR EL INPUT EN EL RENDERIZADO PARA QUE SOLO HAYA UN INPUT POR RONDA DE BATALLA,
+        // REPRESENTANDO EL TOTAL O PROMEDIO DE ESA RONDA (ya que el requisito E1..E10 es solo para entradas de puntaje).
+        // Si el usuario requiere 10 inputs separados (E1 a E10) por ronda, y luego sumarlos:
+        
+        // --- Implementación Rápida de Suma Total (Asumiendo estructura simplificada por tiempo) ---
+        // Se asume que el inputElement maneja un total, no una entrada individual (E#).
+        // Si el renderizado tiene M inputs por ronda, debemos sumar todos ellos.
+        
+        const inputsRonda = document.querySelectorAll(`input[data-match="${matchId}"][data-pindex="${pIndex}"][data-ronda-batalla="${rIndex}"]`);
+        let sumaEntradas = 0;
+        inputsRonda.forEach(input => {
+            let val = parseFloat(input.value.replace(',', '.')) || 0;
+            sumaEntradas += val;
+        });
+
+        // Actualizar el total de la Ronda de Batalla (R1, R2...)
+        scores[rIndex] = sumaEntradas;
+
+        // --- Cálculo del Score Total del Match ---
+        let totalScoreMatch = scores.reduce((a, b) => a + b, 0);
+        document.getElementById(totalId).textContent = totalScoreMatch.toFixed(1);
+
+        // --- Determinación Automática del Ganador (si es posible) ---
+        calcularGanadorMatch(match);
+        actualizarRanking();
+    }
+    
+    function calcularGanadorMatch(match) {
+        // Recalcular totales: (necesario si se usa la lógica simplificada anterior)
+        const total1 = match.score1.reduce((a, b) => a + b, 0);
+        const total2 = match.score2.reduce((a, b) => a + b, 0);
+        
+        // Aplicar el total de puntos al participante para el ranking
+        match.p1.totalScore = total1;
+        match.p2.totalScore = total2;
+        
+        // Lógica de Ganador
+        if (total1 > total2) {
+            match.ganador = match.p1.nombre;
+        } else if (total2 > total1) {
+            match.ganador = match.p2.nombre;
+        } else {
+            match.ganador = null; // Empate
+        }
+        
+        // Resaltar visualmente
+        const fila1 = document.querySelector(`.match:nth-child(${match.id}) .participante-fila:nth-child(2)`);
+        const fila2 = document.querySelector(`.match:nth-child(${match.id}) .participante-fila:nth-child(3)`);
+        
+        if (fila1 && fila2) {
+            fila1.classList.remove('ganador');
+            fila2.classList.remove('ganador');
+            if (match.ganador === match.p1.nombre) fila1.classList.add('ganador');
+            if (match.ganador === match.p2.nombre) fila2.classList.add('ganador');
+        }
+    }
+    
+    function forzarGanador(matchId, nombreGanador) {
+        const match = matches.find(m => m.id === matchId);
+        if (!match) return;
+        
+        match.ganador = nombreGanador;
+        // La puntuación del match no cambia, pero el ganador queda forzado.
+        
+        // Resaltar visualmente
+        const fila1 = document.querySelector(`.match:nth-child(${match.id}) .participante-fila:nth-child(2)`);
+        const fila2 = document.querySelector(`.match:nth-child(${match.id}) .participante-fila:nth-child(3)`);
+        
+        if (fila1 && fila2) {
+            fila1.classList.remove('ganador');
+            fila2.classList.remove('ganador');
+            if (match.ganador === match.p1.nombre) fila1.classList.add('ganador');
+            if (match.ganador === match.p2.nombre) fila2.classList.add('ganador');
+        }
+        actualizarRanking();
+        alert(`Ganador del Match ${match.id} forzado a ${nombreGanador}`);
+    }
+
+    // --- Lógica de Avance ---
+
+    function avanzarGanadores() {
+        const ganadores = [];
+        let hayEmpateSinDefinir = false;
+        
+        matches.forEach(match => {
+            calcularGanadorMatch(match); // Asegurar el cálculo final
+
+            if (!match.ganador) {
+                hayEmpateSinDefinir = true;
+            } else {
+                // Encontrar el objeto participante real para la siguiente ronda
+                const ganadorObj = [match.p1, match.p2].find(p => p.nombre === match.ganador);
+                ganadores.push(ganadorObj);
+                
+                // Marcar al perdedor como Eliminado
+                const perdedorObj = [match.p1, match.p2].find(p => p.nombre !== match.ganador);
+                if (perdedorObj) perdedorObj.status = 'Eliminado';
+            }
+        });
+        
+        if (hayEmpateSinDefinir) {
+            alert("¡Advertencia! Hay matches empatados. Use el botón 'Forzar Ganador' para definir un vencedor antes de avanzar.");
+            return;
+        }
+        
+        if (ganadores.length === 1) {
+            document.getElementById('btn-avanzar').textContent = '¡CAMPEÓN DEFINIDO!';
+            alert(`¡El CAMPEÓN es: ${ganadores[0].nombre}!`);
+            ganadores[0].status = 'Campeón';
+            rondaActual++;
+            actualizarRanking();
+            return;
+        }
+
+        // Crear la siguiente ronda de matches
+        matches = [];
+        const participantesMezclados = ganadores.sort(() => Math.random() - 0.5); // Nuevo emparejamiento aleatorio
+        rondaActual++;
+        
+        for (let i = 0; i < participantesMezclados.length; i += 2) {
+            matches.push({
+                id: matches.length + 1,
+                p1: participantesMezclados[i],
+                p2: participantesMezclados[i+1],
+                score1: new Array(Object.keys(configRondas).length).fill(0),
+                score2: new Array(Object.keys(configRondas).length).fill(0),
+                ganador: null,
+            });
+        }
+
+        renderMatches();
+        actualizarRanking();
+    }
+    
+    // --- Ranking Automático ---
+    
+    function actualizarRanking() {
+        const tablaBody = document.querySelector('#ranking-table tbody');
+        tablaBody.innerHTML = '';
+        
+        // Obtener todos los participantes (iniciales y ganadores/perdedores)
+        // La lista 'participantes' siempre contiene a los 16 iniciales.
+        const rankingData = [...participantes].sort((a, b) => b.totalScore - a.totalScore);
+
+        rankingData.forEach((p, index) => {
+            const row = tablaBody.insertRow();
+            
+            row.insertCell().textContent = index + 1;
+            row.insertCell().textContent = p.nombre;
+            row.insertCell().textContent = p.totalScore.toFixed(1);
+            
+            const estadoCell = row.insertCell();
+            estadoCell.textContent = p.status;
+            
+            // Estilo para el Campeón
+            if (p.status === 'Campeón') {
+                row.style.backgroundColor = 'gold';
+                row.style.color = var(--color-texto-oscuro);
+                estadoCell.style.fontWeight = '900';
+            } else if (p.status === 'Eliminado') {
+                row.style.opacity = 0.5;
+            }
+        });
+    }
+
+    // Inicializar los selectores de ronda al cargar la página.
+    setupConfiguracionInicial(); 
+</script>
+
+</body>
+</html>
